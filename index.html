@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My English App</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="EnglishApp">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(160deg, #dbeafe, #e0e7ff 60%, #fef3c7);
+  font-family: sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 20px 12px;
+}
+.phone {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 24px 20px 28px;
+  box-shadow: 0 20px 50px rgba(30,64,175,.18);
+  text-align: center;
+}
+.phone h1 { margin: 0 0 4px; font-size: 24px; color: #1e3a8a; }
+.sub { color: #6b7280; font-size: 14px; margin: 0 0 16px; }
+#card {
+  background: linear-gradient(150deg, #1d4ed8, #6d28d9);
+  color: white;
+  border-radius: 20px;
+  padding: 48px 20px;
+  font-size: 34px;
+  font-weight: 800;
+  margin: 0;
+  cursor: pointer;
+  min-height: 60px;
+  box-shadow: 0 10px 25px rgba(29,78,216,.35);
+}
+#hint { color: #6b7280; font-size: 13px; margin: 10px 0 0; }
+.row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+#counter {
+  display: inline-block;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: bold;
+  margin: 14px 0 0;
+}
+#score {
+  color: #1e3a8a;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px;
+  font-size: 17px;
+  font-weight: bold;
+  margin: 12px 0 0;
+}
+input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 17px;
+  border-radius: 14px;
+  border: 2px solid #e2e8f0;
+  margin-top: 14px;
+  outline: none;
+}
+input:focus { border-color: #1d4ed8; }
+button {
+  border: none;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: bold;
+  margin: 6px 4px 0;
+  cursor: pointer;
+}
+.btn-main { background: #1d4ed8; color: white; }
+.btn-light { background: #eff6ff; color: #1d4ed8; }
+.btn-green { background: #059669; color: white; }
+.btn-red { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.btn-gray { background: #f1f5f9; color: #475569; font-size: 14px; }
+.quiz-box {
+  margin-top: 18px;
+  border-top: 2px dashed #e2e8f0;
+  padding-top: 16px;
+}
+.quiz-box h2 { color: #1e3a8a; font-size: 20px; margin: 0 0 8px; }
+#quizQ { font-size: 22px; font-weight: 800; color: #111827; min-height: 28px; }
+#quizResult { font-size: 16px; font-weight: bold; color: #059669; min-height: 22px; }
+#quizProgress { font-size: 14px; color: #6b7280; margin: 0; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <h1>My English App</h1>
+  <p class="sub">My first flashcard app</p>
+  <p id="card" onclick="flipCard()">Hello</p>
+  <p id="hint">روی کارت بزن تا معنی بیاید</p>
+  <p id="counter">1 / 4</p>
+  <p id="score">بلدم: 0 | بلد نیستم: 0</p>
+  <input id="newWord" placeholder="New word e.g. Apple = سیب">
+  <div class="row">
+    <button class="btn-light" onclick="prevWord()">Prev</button>
+    <button class="btn-main" onclick="nextWord()">Next</button>
+    <button class="btn-light" onclick="shuffleWord()">Shuffle</button>
+  </div>
+  <div class="row">
+    <button class="btn-light" onclick="speakWord()">Speak 🔊</button>
+  </div>
+  <div class="row">
+    <button class="btn-green" onclick="iKnow()">I know ✓</button>
+    <button class="btn-red" onclick="iDont()">I don't ✗</button>
+  </div>
+  <div class="row">
+    <button class="btn-main" onclick="addWord()">Add</button>
+    <button class="btn-light" onclick="deleteWord()">Delete</button>
+  </div>
+  <div class="row">
+    <button class="btn-gray" onclick="resetScore()">Reset Score</button>
+  </div>
+  <div class="quiz-box">
+    <h2>Quiz Mode ⭐</h2>
+    <p id="quizProgress"></p>
+    <p id="quizQ"></p>
+    <div id="quizOptions" class="row"></div>
+    <p id="quizResult"></p>
+    <button class="btn-main" onclick="startQuiz()">Start Quiz (5 سوال)</button>
+  </div>
+</div>
+<script>
+let defaultWords = ["Hello = سلام", "Book = کتاب", "Teacher = معلم", "School = مدرسه"];
+let words;
+try {
+  let saved = localStorage.getItem('myWords');
+  words = saved ? JSON.parse(saved) : defaultWords.slice();
+  if (!Array.isArray(words) || words.length === 0) { words = defaultWords.slice(); }
+} catch (e) {
+  words = defaultWords.slice();
+}
+let index = 0;
+let flipped = false;
+let knowCount = 0;
+let dontCount = 0;
+
+let quizTotal = 5;
+let quizAsked = 0;
+let quizCorrect = 0;
+let quizAnswer = "";
+
+function frontOf(w) {
+  let i = w.indexOf("=");
+  if (i === -1) { return w.trim(); }
+  return w.slice(0, i).trim();
+}
+function backOf(w) {
+  let i = w.indexOf("=");
+  if (i === -1) { return ""; }
+  return w.slice(i + 1).trim();
+}
+function show() {
+  flipped = false;
+  document.getElementById('card').innerText = frontOf(words[index]);
+  document.getElementById('counter').innerText = (index + 1) + " / " + words.length;
+}
+function updateScore() {
+  document.getElementById('score').innerText = "بلدم: " + knowCount + " | بلد نیستم: " + dontCount;
+}
+function flipCard() {
+  if (!flipped) {
+    document.getElementById('card').innerText = words[index];
+    flipped = true;
+  } else {
+    document.getElementById('card').innerText = frontOf(words[index]);
+    flipped = false;
+  }
+}
+function nextWord() {
+  index = (index + 1) % words.length;
+  show();
+}
+function prevWord() {
+  index = (index - 1 + words.length) % words.length;
+  show();
+}
+function shuffleWord() {
+  index = Math.floor(Math.random() * words.length);
+  show();
+}
+function speakWord() {
+  let w = frontOf(words[index]);
+  let u = new SpeechSynthesisUtterance(w);
+  u.lang = 'en-US';
+  speechSynthesis.speak(u);
+}
+function iKnow() {
+  knowCount = knowCount + 1;
+  updateScore();
+  nextWord();
+}
+function iDont() {
+  dontCount = dontCount + 1;
+  updateScore();
+  nextWord();
+}
+function resetScore() {
+  knowCount = 0;
+  dontCount = 0;
+  updateScore();
+}
+function addWord() {
+  let input = document.getElementById('newWord');
+  let v = input.value.trim();
+  if (v === "") { return; }
+  words.push(v);
+  localStorage.setItem('myWords', JSON.stringify(words));
+  input.value = "";
+  index = words.length - 1;
+  show();
+}
+function deleteWord() {
+  if (words.length <= 1) { return; }
+  words.splice(index, 1);
+  localStorage.setItem('myWords', JSON.stringify(words));
+  if (index >= words.length) { index = 0; }
+  show();
+}
+function startQuiz() {
+  if (words.length < 2) {
+    document.getElementById('quizResult').innerText = "اول حداقل ۲ کلمه اضافه کن";
+    return;
+  }
+  quizAsked = 0;
+  quizCorrect = 0;
+  document.getElementById('quizResult').innerText = "";
+  askQuiz();
+}
+function askQuiz() {
+  if (quizAsked >= quizTotal) {
+    document.getElementById('quizProgress').innerText = "";
+    document.getElementById('quizQ').innerText = "تمام شد!";
+    document.getElementById('quizOptions').innerHTML = "";
+    document.getElementById('quizResult').innerText = "نتیجه: " + quizCorrect + " از " + quizTotal + " درست!";
+    return;
+  }
+  let qIndex = Math.floor(Math.random() * words.length);
+  let correct = backOf(words[qIndex]);
+  if (correct === "") { correct = words[qIndex]; }
+  quizAnswer = correct;
+  document.getElementById('quizProgress').innerText = "سوال " + (quizAsked + 1) + " از " + quizTotal;
+  document.getElementById('quizQ').innerText = frontOf(words[qIndex]) + " یعنی چی؟";
+  let options = [correct];
+  let tries = 0;
+  while (options.length < Math.min(4, words.length) && tries < 50) {
+    tries++;
+    let r = backOf(words[Math.floor(Math.random() * words.length)]);
+    if (r !== "" && !options.includes(r)) { options.push(r); }
+  }
+  options.sort(function() { return Math.random() - 0.5; });
+  let box = document.getElementById('quizOptions');
+  box.innerHTML = "";
+  options.forEach(function(opt) {
+    let b = document.createElement("button");
+    b.className = "btn-light";
+    b.innerText = opt;
+    b.onclick = function() { checkQuiz(opt); };
+    box.appendChild(b);
+  });
+  document.getElementById('quizResult').innerText = "";
+}
+function checkQuiz(opt) {
+  if (opt === quizAnswer) {
+    document.getElementById('quizResult').innerText = "آفرین! درست بود ✓";
+    knowCount = knowCount + 1;
+    quizCorrect = quizCorrect + 1;
+    updateScore();
+  } else {
+    document.getElementById('quizResult').innerText = "نه! درستش این بود: " + quizAnswer;
+    dontCount = dontCount + 1;
+    updateScore();
+  }
+  quizAsked = quizAsked + 1;
+  setTimeout(askQuiz, 1200);
+}
+show();
+</script>
+<script>
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js"); }
+</script>
+</body>
+</html>
